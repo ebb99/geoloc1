@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Standort auf OSM</title>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+    #map {
+      height: 100vh;
+      width: 100%;
+    }
+    .info {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 1000;
+      background: white;
+      padding: 10px 12px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="info" id="info">Standort wird geladen...</div>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const info = document.getElementById("info");
+
+    const map = L.map("map").setView([51.1657, 10.4515], 6);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap-Mitwirkende'
+    }).addTo(map);
+
+    let marker = null;
+    let circle = null;
+
+    function showLocation(position) {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+      const acc = position.coords.accuracy;
+
+      info.textContent = `Latitude: ${lat.toFixed(6)} | Longitude: ${lon.toFixed(6)} | Genauigkeit: ±${Math.round(acc)} m`;
+
+      const userLatLng = [lat, lon];
+      map.setView(userLatLng, 17);
+
+      if (marker) map.removeLayer(marker);
+      if (circle) map.removeLayer(circle);
+
+      marker = L.marker(userLatLng).addTo(map)
+        .bindPopup("Du bist hier")
+        .openPopup();
+
+      circle = L.circle(userLatLng, {
+        radius: acc
+      }).addTo(map);
+    }
+
+    function showError(error) {
+      let msg = "Standort konnte nicht ermittelt werden.";
+      if (error.code === 1) msg = "Standortfreigabe wurde verweigert.";
+      if (error.code === 2) msg = "Standort ist nicht verfügbar.";
+      if (error.code === 3) msg = "Zeitüberschreitung bei der Standortabfrage.";
+      info.textContent = msg;
+    }
+
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(showLocation, showError, {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+      });
+    } else {
+      info.textContent = "Geolocation wird vom Browser nicht unterstützt.";
+    }
+  </script>
+</body>
+</html>
